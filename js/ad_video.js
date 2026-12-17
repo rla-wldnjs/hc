@@ -273,9 +273,6 @@ class ModongCommercialVideo {
                 if (btnFullscreen) btnFullscreen.click();
             } else if (key === 'r') {
                 if (btnReplay) btnReplay.click();
-            } else if (key === 'p' || key === 'escape') {
-                // 앱(index.html)으로 바로가기
-                window.location.href = 'index.html';
             }
         });
 
