@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모동플래너 (IslandDay) - 공식 홍보/광고 영상</title>
+    <meta name="description" content="모동플래너(IslandDay) 3D 게이미피케이션 플래너 & 알라미 미션 홍보 영상">
+    <link rel="stylesheet" href="css/ad_video.css">
+</head>
+<body>
+    <div class="video-page-wrapper">
+        <!-- 상단 헤더 -->
+        <header class="video-header">
+            <div class="header-left">
+                <span class="badge-live">OFFICIAL CM</span>
+                <h1 class="header-title">🏝️ 모동플래너 (IslandDay) 공식 광고영상</h1>
+            </div>
+            <div class="header-right">
+                <a href="index.html" class="btn-open-app" title="모동플래너 앱 바로가기">🎮 모동플래너 실행하기</a>
+            </div>
+        </header>
+
+        <!-- 메인 비디오 플레이어 영역 -->
+        <main class="player-container">
+            <div class="video-viewport" id="video-viewport">
+                <!-- 캔버스 렌더러 -->
+                <canvas id="video-canvas" width="1920" height="1080"></canvas>
+
+                <!-- 비디오 오버레이 (자막 & 모션 타이포그래피) -->
+                <div class="video-overlay" id="video-overlay">
+                    <div class="overlay-tag" id="overlay-tag">TEASER</div>
+                    <h2 class="overlay-main-title" id="overlay-title">매일 아침이 기다려지는 특별한 하루</h2>
+                    <p class="overlay-sub-desc" id="overlay-desc">모여봐요 동물의 숲 감성의 아늑한 3D 방에서 시작하는 게이미피케이션 플래너</p>
+                </div>
+
+                <!-- 시작 전 오버레이 (클릭 시 소리와 함께 재생) -->
+                <div class="start-curtain" id="start-curtain">
+                    <div class="curtain-card">
+                        <div class="curtain-icon">🎬</div>
+                        <h2 class="curtain-title">모동플래너 30초 공식 광고영상</h2>
+                        <p class="curtain-subtitle">BGM과 동물 주민 내레이션 사운드가 포함되어 있습니다.</p>
+                        <button class="btn-big-play" id="btn-start-play">
+                            <span class="play-triangle">▶</span> 광고영상 재생하기
+                        </button>
+                        <div class="curtain-badges">
+                            <span>🌿 3D 방 & 아바타</span>
+                            <span>⏰ 알라미 기상 미션</span>
+                            <span>🪙 벨(코인) 보상</span>
+                            <span>📖 비밀일기</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 녹화 중 인디케이터 -->
+                <div class="recording-badge" id="recording-badge" hidden>
+                    <span class="rec-dot"></span> 비디오 녹화 & 파일 인코딩 중...
+                </div>
+            </div>
+
+            <!-- 플레이어 컨트롤 바 -->
+            <div class="player-controls">
+                <div class="timeline-container">
+                    <div class="timeline-bar" id="timeline-bar">
+                        <div class="timeline-progress" id="timeline-progress"></div>
+                        <div class="timeline-handle" id="timeline-handle"></div>
+                    </div>
+                    <div class="time-display">
+                        <span id="time-current">00:00</span> / <span id="time-total">00:32</span>
+                    </div>
+                </div>
+
+                <div class="controls-row">
+                    <div class="controls-left">
+                        <button class="ctrl-btn" id="btn-play-pause" title="재생/일시정지">▶</button>
+                        <button class="ctrl-btn" id="btn-replay" title="처음부터 다시보기">🔄</button>
+                        <div class="volume-box">
+                            <button class="ctrl-btn" id="btn-sound-toggle" title="음소거 켜기/끄기">🔊</button>
+                            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.75" class="volume-slider">
+                        </div>
+                    </div>
+
+                    <!-- 챕터 빠른 이동 -->
+                    <div class="chapter-chips">
+                        <button class="chip-btn active" data-time="0">#1 시작</button>
+                        <button class="chip-btn" data-time="5">#2 3D 모동방</button>
+                        <button class="chip-btn" data-time="11">#3 알라미 미션</button>
+                        <button class="chip-btn" data-time="17">#4 벨 & 레벨업</button>
+                        <button class="chip-btn" data-time="23">#5 비밀일기</button>
+                        <button class="chip-btn" data-time="28">#6 엔딩</button>
+                    </div>
+
+                    <div class="controls-right">
+                        <!-- 동영상 파일 다운로드 버튼 (MediaRecorder 기반 WebM/MP4 저장) -->
+                        <button class="btn-download-video" id="btn-record-download" title="현재 영상을 실제 비디오 파일로 녹화하여 다운로드합니다">
+                            📥 동영상 파일 저장 (.webm)
+                        </button>
+                        <button class="ctrl-btn" id="btn-fullscreen" title="전체화면">⛶</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 광고 하단 하이라이트 섹션 -->
+        <section class="features-summary">
+            <div class="feature-card">
+                <div class="card-icon">🏝️</div>
+                <h3>3D 감성 인테리어</h3>
+                <p>계절과 날씨, 아침부터 밤까지 실시간으로 변하는 따스한 나만의 모동숲 방</p>
+            </div>
+            <div class="feature-card">
+                <div class="card-icon">⏰</div>
+                <h3>확실한 알라미 기상 미션</h3>
+                <p>잡초 뽑기, 체조 연타, 두뇌 수학 퀴즈를 완료해야 꺼지는 스마트 모닝 루틴</p>
+            </div>
+            <div class="feature-card">
+                <div class="card-icon">🪙</div>
+                <h3>벨(코인) & 성장 시스템</h3>
+                <p>할 일을 끝낼 때마다 쏟아지는 벨과 경험치로 귀여운 옷과 가구를 수집</p>
+            </div>
+            <div class="feature-card">
+                <div class="card-icon">📖</div>
+                <h3>감성 비밀 다이어리</h3>
+                <p>소중한 오늘 하루의 날씨와 기분, 스티커를 붙이며 힐링하는 나만의 기록장</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- 비디오 사운드 및 모션 렌더링 스크립트 -->
+    <script src="js/ad_video.js"></script>
+</body>
+</html>
