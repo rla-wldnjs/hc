@@ -2,14 +2,657 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=ad_video.html">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>모동플래너 (IslandDay) - 공식 홍보/광고 영상</title>
-    <script>
-        window.location.replace('ad_video.html' + window.location.search + window.location.hash);
-    </script>
+    <title>모동플래너 (IslandDay) - 3D 모동숲 & 알라미 일정 관리 앱</title>
+    <meta name="description" content="모여봐요 동물의 숲 감성의 아늑한 3D 방에서 내 아바타를 꾸미고, 알라미 스타일의 기상 미션 알람과 주간 계획표, 감성 일기를 작성하며 친구와 함께하는 게이미피케이션 일정 관리 앱">
+    <link rel="stylesheet" href="css/style.css?v=7">
+    <!-- 오프라인에서도 안정적으로 실행되는 로컬 Three.js -->
+    <script src="js/vendor/three.min.js"></script>
 </head>
 <body>
-    <p>광고영상 페이지로 이동 중입니다... 자동으로 열리지 않으면 <a href="ad_video.html">여기를 클릭하세요</a>.</p>
+
+    <!-- 1. 3D WebGL 게임 캔버스 -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 2. 상단 HUD 바 -->
+    <header class="top-hud">
+        <div class="hud-left">
+            <div class="hud-app-title">🏝️ 모동플래너</div>
+            <div class="hud-capsule">
+                <div class="hud-stat-item coins">🪙 <span id="hud-coins">0</span> 벨</div>
+                <div class="hud-stat-item xp">🌟 <span id="hud-xp">0</span> XP</div>
+                <span class="hud-badge" id="hud-level">Lv.1</span>
+            </div>
+        </div>
+
+        <div class="hud-center">
+            <!-- 동적 시간대 전환 컨트롤러 -->
+            <div class="time-selector">
+                <button class="time-btn active" data-time="auto" title="실제 현재 시각 반영">⏰ 자동</button>
+                <button class="time-btn" data-time="dawn" title="새벽">🌄 새벽</button>
+                <button class="time-btn" data-time="morning" title="아침">☀️ 아침</button>
+                <button class="time-btn" data-time="afternoon" title="낮">🌤️ 낮</button>
+                <button class="time-btn" data-time="sunset" title="노을">🌇 노을</button>
+                <button class="time-btn" data-time="night" title="밤">🌙 밤</button>
+            </div>
+        </div>
+
+        <div class="hud-right">
+            <button class="icon-hud-btn" id="btn-quicklaunch" title="암호 입력 및 즐겨찾기 퀵런처 (Ctrl+K)" style="display:inline-flex; align-items:center; gap:4px; font-weight:800; background:linear-gradient(135deg, #fff9db, #ffe082); border-color:#f59e0b; color:#b45309; cursor:pointer;">⚡ 암호/즐겨찾기 (Ctrl+K)</button>
+            <button class="icon-hud-btn" id="btn-promo-video" title="모동플래너 공식 광고영상 보기 (V키)" style="display:inline-flex; align-items:center; gap:4px; font-weight:700; color:#2d6b49; cursor:pointer;">🎬 광고영상 (V)</button>
+            <button class="icon-hud-btn" id="btn-bgm" title="힐링 BGM 재생/정지">🎵 BGM</button>
+            <button class="icon-hud-btn" id="btn-mute" title="소리 켜기/끄기">🔊</button>
+        </div>
+    </header>
+
+    <!-- 3. 3D 상호작용 플로팅 프롬프트 말풍선 -->
+    <div id="interact-prompt" class="interact-prompt-bubble">
+        <span id="prompt-text">가구와 상호작용</span>
+        <button id="prompt-action-btn" class="prompt-btn">열기 (E)</button>
+    </div>
+
+    <div id="furniture-placement-banner" class="furniture-placement-banner" hidden>
+        <span>🪑 방 바닥을 클릭하면 가구가 배치됩니다.</span>
+        <button id="btn-cancel-furniture-placement" type="button">취소 (Esc)</button>
+    </div>
+
+    <!-- 4. 좌측 하단 감정표현 바 -->
+    <div class="bottom-left-emotes">
+        <button class="emote-btn" data-emote="wave" title="1: 손 흔들기">👋</button>
+        <button class="emote-btn" data-emote="heart" title="2: 사랑/하트">❤️</button>
+        <button class="emote-btn" data-emote="joy" title="3: 기쁨/점프">✨</button>
+        <button class="emote-btn" data-emote="dance" title="4: 신나는 춤">💃</button>
+    </div>
+
+    <!-- 5. 하단 독(Quick Menu) 바 -->
+    <nav class="bottom-dock">
+        <div class="dock-container">
+            <button class="dock-btn" id="quick-btn-planner">
+                <span class="dock-icon">📅</span>
+                <span>주간 계획</span>
+            </button>
+            <button class="dock-btn" id="quick-btn-alarm">
+                <span class="dock-icon">⏰</span>
+                <span>알라미 알람</span>
+            </button>
+            <button class="dock-btn" id="quick-btn-diary">
+                <span class="dock-icon">📖</span>
+                <span>감성 일기</span>
+            </button>
+            <button class="dock-btn" id="quick-btn-custom">
+                <span class="dock-icon">👗</span>
+                <span>꾸미기</span>
+            </button>
+            <button class="dock-btn" id="quick-btn-social">
+                <span class="dock-icon">👥</span>
+                <span>함께하기</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 6. 우측 하단 컨트롤 도움말 -->
+    <div class="controls-hint">
+        🎮 이동: WASD / 마우스 | 상호작용: E | 🎬 영상: V | ⚡ 퀵런처/암호: Ctrl+K 또는 ~ 키 | 감정: 1~4
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- 모달 1: 주간 계획표 (Weekly Planner) -->
+    <div id="modal-planner" class="modal-backdrop">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>📅 이번 주 주간 계획표</h2>
+                <button class="modal-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- 주간 달성률 통계 바 -->
+                <div class="planner-stats-bar">
+                    <div class="stats-header">
+                        <span>🎯 주간 목표 달성률</span>
+                        <span id="planner-stats-text">0 / 0개 완료 (0%)</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="planner-progress-bar" class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <!-- 요일 탭 (월~일) -->
+                <div id="planner-day-tabs" class="day-tabs-container"></div>
+
+                <!-- 일정 리스트 -->
+                <div id="planner-items-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+                <!-- 새 일정 추가 폼 -->
+                <form id="form-add-plan" class="form-card">
+                    <div id="plan-form-title" style="font-weight:700; color:var(--primary-dark); font-size:14px;">✨ 새 일정 추가하기</div>
+                    <div class="form-row">
+                        <input type="time" id="new-plan-time" value="09:00" style="width:120px;">
+                        <input type="text" id="new-plan-title" placeholder="어떤 계획이 있나요? (예: 모동숲 마을 꾸미기)" required style="flex:1;">
+                        <select id="new-plan-cat" style="width:130px;">
+                            <option value="study">📝 공부/과제</option>
+                            <option value="work">💼 업무/회의</option>
+                            <option value="exercise">🏃 운동/건강</option>
+                            <option value="hobby">🎨 취미/여가</option>
+                            <option value="meet">☕ 약속/모임</option>
+                            <option value="rest">🌿 휴식/힐링</option>
+                        </select>
+                        <button type="button" id="btn-cancel-plan-edit" class="secondary-btn" hidden>취소</button>
+                        <button type="submit" id="btn-submit-plan" class="primary-btn">+ 추가</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 2: 알라미 스마트 기상 미션 알람 (Alarmy Smart Alarm) -->
+    <div id="modal-alarm" class="modal-backdrop">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>⏰ 알라미 스마트 기상 알람</h2>
+                <button class="modal-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:14px; color:#5d4037; background:#fff8e1; border-radius:12px; padding:12px 16px; border:1.5px solid #ffe082;">
+                    💡 <strong>알라미 기상 미션 안내</strong>: 알람이 울리면 설정한 <strong>체조 연타</strong> 또는 <strong>산수 퀴즈</strong>를 클리어해야만 알람이 꺼집니다! 침대에서 완벽하게 잠을 깨워보세요. ☀️
+                </div>
+
+                <!-- 알람 목록 -->
+                <div id="alarm-items-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+                <!-- 새 알람 등록 폼 -->
+                <form id="form-add-alarm" class="form-card">
+                    <div style="font-weight:700; color:#f57f17; font-size:14px;">⏰ 새로운 기상 알람 설정</div>
+                    <div class="form-row">
+                        <input type="time" id="new-alarm-time" value="07:30" required style="width:130px;">
+                        <input type="text" id="new-alarm-label" placeholder="알람 라벨 (예: 상쾌한 아침 운동)" style="flex:1;">
+                        <select id="new-alarm-mission" style="width:180px;">
+                            <option value="tap">🏃 체조 연타 미션 (20회)</option>
+                            <option value="weed">🌿 모동숲 잡초 뽑기 (12개)</option>
+                            <option value="math">🧠 산수 퀴즈 미션 (3문제)</option>
+                        </select>
+                        <button type="submit" class="primary-btn" style="background:#ff9800;">설정</button>
+                    </div>
+                    <fieldset class="alarm-days-fieldset">
+                        <legend>반복 요일</legend>
+                        <div class="alarm-days-picker">
+                            <label><input type="checkbox" name="alarm-day" value="mon" checked><span>월</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="tue" checked><span>화</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="wed" checked><span>수</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="thu" checked><span>목</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="fri" checked><span>금</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="sat" checked><span>토</span></label>
+                            <label><input type="checkbox" name="alarm-day" value="sun" checked><span>일</span></label>
+                        </div>
+                    </fieldset>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 3: 감성 일기장 (Animal Diary) -->
+    <div id="modal-diary" class="modal-backdrop">
+        <div class="modal-window diary-modal-window" style="max-width: 840px; width: 95%;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #a1887f, #6d4c41);">
+                <h2>📖 포근한 리얼 감성 다이어리</h2>
+                <button class="modal-close-btn" style="color:#ffffff;">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 16px 20px;">
+                <!-- 1. 노트 테마 책갈피 탭 & 필기구 도구함 -->
+                <div class="diary-top-controls">
+                    <div class="diary-theme-tabs" id="diary-theme-tabs">
+                        <button type="button" class="diary-tab-btn active" data-theme="lined" title="클래식 스프링 줄노트">📔 스프링 줄노트</button>
+                        <button type="button" class="diary-tab-btn" data-theme="grid" title="모눈 그리드 방안지">📓 모눈 방안지</button>
+                        <button type="button" class="diary-tab-btn" data-theme="vintage" title="빈티지 가죽 양피지">📜 빈티지 양장</button>
+                        <button type="button" class="diary-tab-btn" data-theme="ac-leaf" title="모동숲 나뭇잎 에디션">🍃 모동숲 에디션</button>
+                        <button type="button" class="diary-tab-btn" data-theme="midnight" title="미드나잇 별빛 다이어리">🌙 미드나잇</button>
+                    </div>
+
+                    <!-- 2. 필기구 도구함 (폰트 & 잉크 & ASMR 사운드) -->
+                    <div class="diary-pen-toolbar">
+                        <div class="pen-control-group">
+                            <span class="pen-label">✍️ 손글씨체</span>
+                            <select id="diary-font-select" class="pen-select">
+                                <option value="font-gaegu" selected>개구체 (손글씨)</option>
+                                <option value="font-nanum">나눔 펜 손글씨</option>
+                                <option value="font-gowun">고운돋움 (연필체)</option>
+                                <option value="font-jua">주아체 (동글동글)</option>
+                            </select>
+                        </div>
+                        <div class="pen-control-group">
+                            <span class="pen-label">🎨 잉크색</span>
+                            <div class="ink-color-picker" id="diary-ink-picker">
+                                <button type="button" class="ink-dot active" data-ink="ink-graphite" title="연필 흑연 (기본)" style="background:#2d3436;"></button>
+                                <button type="button" class="ink-dot" data-ink="ink-deepblue" title="만년필 딥블루" style="background:#0984e3;"></button>
+                                <button type="button" class="ink-dot" data-ink="ink-sepia" title="빈티지 세피아" style="background:#6c5ce7;"></button>
+                                <button type="button" class="ink-dot" data-ink="ink-pink" title="파스텔 로즈" style="background:#e84393;"></button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-asmr-toggle" id="btn-asmr-toggle" title="타이핑 시 연필 사각거리는 ASMR 소리 켜기/끄기">
+                            🎧 ASMR: ON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. 실제 리얼 노트 프레임 (스프링 + 마스킹 테이프 + 실제 질감) -->
+                <div class="notebook-outer-frame theme-spring-lined" id="notebook-outer-frame">
+                    <!-- 좌측 링 바인더 스프링 -->
+                    <div class="notebook-spring-spine" id="notebook-spring-spine">
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                        <div class="spring-coil"></div>
+                    </div>
+
+                    <!-- 상단 장식 마스킹 테이프 -->
+                    <div class="washi-tape-decor"></div>
+
+                    <!-- 실제 일기 작성 폼 (노트 종이 내부) -->
+                    <form id="form-diary" class="notebook-paper-page">
+                        <!-- 날짜 / 날씨 / 기분 / 스티커 툴바 -->
+                        <div class="notebook-meta-row">
+                            <div class="date-stamp-box">
+                                <span class="stamp-icon">📅</span>
+                                <input type="date" id="diary-date-input" class="notebook-date-input">
+                            </div>
+
+                            <div class="meta-stickers-wrap">
+                                <!-- 날씨 선택 -->
+                                <div class="emoji-radio-group" title="오늘의 날씨 스티커">
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-weather" value="☀️" checked> ☀️</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-weather" value="⛅"> ⛅</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-weather" value="🌧️"> 🌧️</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-weather" value="❄️"> ❄️</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-weather" value="🌈"> 🌈</label>
+                                </div>
+
+                                <!-- 기분 이모지 -->
+                                <div class="emoji-radio-group" title="오늘의 기분 스티커">
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-mood" value="🥰" checked> 🥰</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-mood" value="😊"> 😊</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-mood" value="😌"> 😌</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-mood" value="😴"> 😴</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-mood" value="🥺"> 🥺</label>
+                                </div>
+
+                                <!-- 특별 스티커 -->
+                                <div class="emoji-radio-group" title="다이어리 스티커 도장">
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-sticker" value="🌿" checked> 🌿</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-sticker" value="💖"> 💖</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-sticker" value="☕"> ☕</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-sticker" value="🌸"> 🌸</label>
+                                    <label class="emoji-radio-label"><input type="radio" name="diary-sticker" value="🎁"> 🎁</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 공책 제목 줄 -->
+                        <div class="notebook-title-wrapper">
+                            <span class="title-pin">TITLE :</span>
+                            <input type="text" id="diary-title-input" class="notebook-title-input font-gaegu ink-graphite" placeholder="오늘 하루의 제목을 적어보세요..." required autocomplete="off">
+                        </div>
+
+                        <!-- 공책 본문 줄 (줄노트/방안지 줄눈과 일치) -->
+                        <div class="notebook-textarea-wrapper">
+                            <div class="notebook-margin-line"></div>
+                            <textarea id="diary-content-input" class="notebook-content-textarea font-gaegu ink-graphite" rows="7" placeholder="오늘 하루는 어땠나요? 감사했던 순간이나 기억하고 싶은 일들을 손글씨로 편안하게 적어보세요..." required></textarea>
+                        </div>
+
+                        <!-- 하단 버튼 바 -->
+                        <div class="notebook-footer-row">
+                            <button type="button" id="btn-delete-diary" class="secondary-btn danger" hidden>🗑️ 이 일기 삭제</button>
+                            <button type="submit" class="btn-save-notebook">
+                                <span>📖</span>
+                                <span>다이어리에 소중히 보관 (+50 벨)</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 4. 지난 일기 아카이브 (책장 선반 갤러리) -->
+                <div class="diary-archive-section">
+                    <div class="archive-section-title">
+                        <span>📚 추억의 일기장 보관함</span>
+                        <span id="diary-count-badge" class="diary-count-badge">1편 기록됨</span>
+                    </div>
+                    <div id="diary-archive-list" class="diary-archive-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 4: 캐릭터 & 룸 꾸미기 (Customizer) -->
+    <div id="modal-customizer" class="modal-backdrop">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>👗 캐릭터 & 룸 인테리어 꾸미기</h2>
+                <button class="modal-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- 아바타 꾸미기 섹션 -->
+                <div class="custom-section">
+                    <h3 style="font-family:var(--font-heading); color:#0288d1; border-bottom:2px solid #e1f5fe; padding-bottom:6px;">👤 내 아바타 스타일링</h3>
+                    <p class="outfit-help">코디를 선택하면 방 안 캐릭터가 바로 갈아입어요. 선택한 코디는 다음 실행에도 유지됩니다.</p>
+                    <div class="outfit-live-preview" aria-live="polite">
+                        <div class="outfit-live-image">
+                            <img id="outfit-live-preview-image" src="assets/avatar-island-summer-v2.png" alt="현재 선택한 코디 미리보기">
+                        </div>
+                        <div class="outfit-live-copy">
+                            <span>지금 입는 코디</span>
+                            <strong id="outfit-live-preview-name">🍓 빨간 여름</strong>
+                            <small>아래 코디를 누르면 이 미리보기와 방 안 캐릭터가 함께 바뀝니다.</small>
+                        </div>
+                    </div>
+                    <div class="outfit-preset-grid" role="group" aria-label="캐릭터 코디 선택">
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="summer-red" aria-pressed="false">
+                            <img src="assets/avatar-island-summer-v2.png" alt="빨간 여름 코디 미리보기">
+                            <span>🍓 빨간 여름</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="sky-walk" aria-pressed="false">
+                            <img src="assets/avatar-outfit-sky-walk.png" alt="하늘 산책 코디 미리보기">
+                            <span>☁️ 하늘 산책</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="pink-hoodie" aria-pressed="false">
+                            <img src="assets/avatar-outfit-pink-hoodie.png" alt="분홍 데일리 코디 미리보기">
+                            <span>🌸 분홍 데일리</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="mint-garden" aria-pressed="false">
+                            <img src="assets/avatar-outfit-mint-garden.png" alt="민트 가드닝 코디 미리보기">
+                            <span>🌿 민트 가드닝</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="lavender-evening" aria-pressed="false">
+                            <img src="assets/avatar-outfit-lavender-evening.png" alt="라벤더 저녁 코디 미리보기">
+                            <span>💜 라벤더 저녁</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="rugby-preppy" aria-pressed="false">
+                            <img src="assets/avatar-outfit-rugby-preppy.png" alt="럭비 프레피 코디 미리보기">
+                            <span>🏉 럭비 프레피</span>
+                        </button>
+                        <button type="button" class="outfit-preset-card" data-outfit-preset="brown-suede" aria-pressed="false">
+                            <img src="assets/avatar-outfit-brown-suede.png" alt="브라운 스웨이드 코디 미리보기">
+                            <span>🍂 브라운 스웨이드</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-apply-outfit" class="primary-btn outfit-apply-btn">✓ 이 코디 입고 방으로 돌아가기</button>
+                </div>
+
+                <!-- 룸 인테리어 꾸미기 섹션 -->
+                <div class="custom-section">
+                    <h3 style="font-family:var(--font-heading); color:#2e7d32; border-bottom:2px solid #e8f5e9; padding-bottom:6px;">🏠 방 인테리어 리모델링</h3>
+                    <div class="custom-grid">
+                        <div class="custom-field">
+                            <label>벽지 컬러</label>
+                            <select id="custom-wall-color">
+                                <option value="#fbf7eb">크림 아이보리</option>
+                                <option value="#e0f2f1">파스텔 민트 벽지</option>
+                                <option value="#fce4ec">사랑스러운 베이비핑크</option>
+                                <option value="#ede7f6">포근한 라벤더</option>
+                                <option value="#efebe9">앤틱 베이지</option>
+                            </select>
+                        </div>
+                        <div class="custom-field">
+                            <label>바닥재</label>
+                            <select id="custom-floor-color">
+                                <option value="#deb887">따스한 오크 원목</option>
+                                <option value="#ffffff">화이트 마블 타일</option>
+                                <option value="#8d6e63">클래식 딥 월넛 우드</option>
+                                <option value="#dcedc8">연초록 잔디 러그</option>
+                            </select>
+                        </div>
+                        <div class="custom-field">
+                            <label>침대 이불보</label>
+                            <select id="custom-blanket-color">
+                                <option value="#88d49e">모동숲 민트그린</option>
+                                <option value="#ff80ab">딸기 핑크</option>
+                                <option value="#ffd54f">화사한 옐로우</option>
+                                <option value="#64b5f6">클린 스카이블루</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 추가 가구 배치 섹션 -->
+                <div class="custom-section furniture-section">
+                    <h3 style="font-family:var(--font-heading); color:#8d6e63; border-bottom:2px solid #efebe9; padding-bottom:6px;">🪑 가구 추가 배치</h3>
+                    <p class="furniture-help">가구를 고른 뒤 3D 방 바닥을 클릭하세요. 배치한 가구는 아래 목록에서 회전하거나 삭제할 수 있습니다.</p>
+                    <div class="furniture-palette">
+                        <button type="button" data-furniture-type="sofa"><span>🛋️</span>소파</button>
+                        <button type="button" data-furniture-type="table"><span>☕</span>원형 테이블</button>
+                        <button type="button" data-furniture-type="chair"><span>🪑</span>의자</button>
+                        <button type="button" data-furniture-type="plant"><span>🪴</span>화분</button>
+                        <button type="button" data-furniture-type="lamp"><span>💡</span>스탠드</button>
+                        <button type="button" data-furniture-type="shelf"><span>📚</span>책장</button>
+                    </div>
+                    <div id="placed-furniture-list" class="placed-furniture-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 5: 함께하기 & 일정 공유 (Social / Multiplayer) -->
+    <div id="modal-social" class="modal-backdrop">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>👥 친구와 함께하기 & 일정 공유</h2>
+                <button class="modal-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- 내 룸 코드 & 초대 링크 -->
+                <div class="room-code-badge-box">
+                    <div style="font-size:14px; color:#5c6bc0; font-weight:700;">내 방 고유 코드 (Room Code)</div>
+                    <div id="my-room-code-display" class="room-code-val">ISLAND-000</div>
+                    <button id="btn-copy-room-code" class="primary-btn" style="background:#5c6bc0;">🔗 초대 링크 복사하기</button>
+                </div>
+
+                <!-- 내 이름 변경 & 다른 방 접속 -->
+                <div class="form-row">
+                    <input type="text" id="input-player-name" placeholder="내 아바타 이름" style="flex:1;">
+                    <button id="btn-save-player-name" class="primary-btn" style="background:#4caf50;">이름 저장</button>
+                </div>
+
+                <div class="form-row">
+                    <input type="text" id="input-join-room-code" placeholder="친구의 방 코드 입력 (예: ISLAND-123)" style="flex:1;">
+                    <button id="btn-join-room" class="primary-btn" style="background:#3f51b5;">방 이동</button>
+                    <button id="btn-spawn-npc" class="primary-btn" style="background:#ff4081;" title="혼자서도 바로 친구를 만나볼 수 있는 모동숲 NPC">🌸 여울이 부르기</button>
+                </div>
+
+                <!-- 현재 방에 있는 친구들 목록 -->
+                <div>
+                    <h3 style="font-family:var(--font-heading); font-size:16px; margin-bottom:8px; color:#2e7d32;">👭 현재 내 방에 있는 친구</h3>
+                    <div id="current-friends-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+
+                <!-- 같은 방 실시간 채팅 -->
+                <div>
+                    <h3 style="font-family:var(--font-heading); font-size:16px; margin-bottom:8px; color:#5c6bc0;">💬 같은 방 채팅</h3>
+                    <div id="room-chat-list" class="room-chat-list" aria-live="polite">
+                        <div class="chat-empty">같은 방에 접속한 친구와 이야기를 나눠보세요.</div>
+                    </div>
+                    <form id="form-room-chat" class="form-row">
+                        <input type="text" id="room-chat-input" maxlength="120" placeholder="메시지 입력 (최대 120자)" required style="flex:1;">
+                        <button type="submit" class="primary-btn" style="background:#5c6bc0;">보내기</button>
+                    </form>
+                </div>
+
+                <!-- 응원 방명록 -->
+                <div>
+                    <h3 style="font-family:var(--font-heading); font-size:16px; margin-bottom:8px; color:#f57f17;">💌 응원 방명록</h3>
+                    <form id="form-guestbook" class="form-row" style="margin-bottom:10px;">
+                        <select id="guestbook-sticker-select" style="width:70px;">
+                            <option value="💖">💖</option>
+                            <option value="🌸">🌸</option>
+                            <option value="🍀">🍀</option>
+                            <option value="🎉">🎉</option>
+                        </select>
+                        <input type="text" id="guestbook-message-input" placeholder="친구에게 응원의 한마디를 남겨보세요!" required style="flex:1;">
+                        <button type="submit" class="primary-btn" style="background:#ff9800;">작성</button>
+                    </form>
+                    <div id="guestbook-list" style="display:flex; flex-direction:column; gap:8px; max-height:160px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= FULLSCREEN ALARMY MISSION OVERLAY ================= -->
+    <div id="fullscreen-alarm-modal" class="alarm-fullscreen-overlay">
+        <div class="alarm-bell-icon">⏰</div>
+        <h1 style="font-family:var(--font-heading); font-size:36px; margin-top:8px;">일어날 시간이에요! ☀️</h1>
+        <div id="alarm-mission-title" style="font-size:18px; margin-top:4px; opacity:0.9;">상쾌한 아침 기상</div>
+
+        <div class="mission-box">
+            <!-- 1) 체조 연타 미션 뷰 -->
+            <div id="mission-tap-view">
+                <h3 style="font-family:var(--font-heading); font-size:20px; color:#e53935;">🏃 기상 미션: 아침 체조 연타!</h3>
+                <p style="font-size:14px; color:#666; margin-top:6px;">잠이 확 깰 때까지 아래 버튼을 <strong>20회 연타</strong>하세요!</p>
+                <div class="mission-gauge">
+                    <div id="tap-gauge-bar" class="mission-gauge-fill"></div>
+                </div>
+                <div id="tap-count-text" style="font-weight:800; font-size:18px; color:#e53935;">0 / 20</div>
+                <button id="btn-tap-exercise" class="tap-big-btn">TAP!</button>
+            </div>
+
+            <!-- 2) 산수 퀴즈 미션 뷰 -->
+            <div id="mission-math-view" style="display:none;">
+                <h3 style="font-family:var(--font-heading); font-size:20px; color:#5e35b1;">🧠 기상 미션: 두뇌 깨우기 산수 퀴즈!</h3>
+                <p style="font-size:14px; color:#666; margin-top:6px;">정답을 맞혀야 알람이 해제됩니다 (연속 3문제)</p>
+                <div id="math-question-text" style="font-family:var(--font-heading); font-size:36px; color:#311b92; margin:16px 0;">24 + 17 = ?</div>
+                <form id="form-math-mission" style="display:flex; flex-direction:column; gap:10px;">
+                    <input type="number" id="math-answer-input" placeholder="정답 입력" style="font-size:20px; text-align:center;" required>
+                    <div id="math-error-msg" style="font-size:14px; font-weight:700;"></div>
+                    <button type="submit" class="primary-btn" style="background:#5e35b1; padding:12px;">정답 확인</button>
+                </form>
+            </div>
+
+            <!-- 3) 잡초 뽑기 미션 뷰 -->
+            <div id="mission-weed-view" style="display:none;">
+                <h3 style="font-family:var(--font-heading); font-size:20px; color:#2e7d32;">🌿 기상 미션: 모동숲 잡초 뽑기!</h3>
+                <p style="font-size:14px; color:#666; margin-top:6px;">마을 잔디에 자란 잡초 <strong>12포기를 모두 쏙쏙 뽑으세요</strong>!</p>
+                <div class="mission-gauge">
+                    <div id="weed-gauge-bar" class="mission-gauge-fill" style="background: linear-gradient(90deg, #81c784, #4caf50);"></div>
+                </div>
+                <div id="weed-count-text" style="font-weight:800; font-size:18px; color:#2e7d32;">0 / 12</div>
+                <div id="weed-field" class="weed-field-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 공식 광고영상 (Promo Commercial Video) -->
+    <div id="modal-promo" class="modal-backdrop">
+        <div class="modal-window" style="max-width: 1040px; width: 95%; padding: 0; background: #141c17; border: 4px solid #48a97c; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+            <div class="modal-header" style="background: #1e2c24; border-bottom: 2px solid #2d4236; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="color: #fff; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                    🎬 모동플래너 (IslandDay) 공식 30초 광고영상
+                </h2>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <a href="ad_video.html" target="_blank" style="color: #f8b334; font-size: 0.9rem; font-weight: 700; text-decoration: none; background: rgba(248, 179, 52, 0.15); padding: 4px 12px; border-radius: 999px; border: 1px solid #f8b334;">새 창으로 크게 보기 ↗</a>
+                    <button class="modal-close-btn" style="color: #a0b8a8; font-size: 1.5rem; background: transparent; border: none; cursor: pointer; line-height: 1;">✕</button>
+                </div>
+            </div>
+            <div class="modal-body" style="padding: 0; height: 600px; max-height: 75vh;">
+                <iframe id="promo-iframe" src="ad_video.html" style="width: 100%; height: 100%; border: none; display: block;" allow="autoplay"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달: 너굴 퀵런처 & 시크릿 암호 콘솔 -->
+    <div id="modal-quicklaunch" class="modal-backdrop">
+        <div class="quicklaunch-modal-window">
+            <div class="quicklaunch-header">
+                <h2>⚡ 너굴 퀵런처 & 시크릿 암호 콘솔</h2>
+                <button class="modal-close-btn" style="color:#ffffff; font-size:1.5rem; background:transparent; border:none; cursor:pointer;">✕</button>
+            </div>
+            <div class="quicklaunch-body">
+                <div class="quicklaunch-input-box">
+                    <span class="quicklaunch-input-icon">🔑</span>
+                    <input type="text" id="quicklaunch-input" placeholder="암호 입력 (예: video, bell, clean) 후 Enter..." autocomplete="off">
+                </div>
+
+                <div class="quicklaunch-chip-section">
+                    <div class="quicklaunch-section-title">⭐ 즐겨찾기 빠른 실행</div>
+                    <div class="quicklaunch-chip-grid">
+                        <button class="quicklaunch-action-btn" data-action="video">
+                            <span class="act-icon">🎬</span>
+                            <span class="act-label">
+                                <span>광고영상 재생</span>
+                                <span class="act-sub">단축키: V / 암호: video</span>
+                            </span>
+                        </button>
+                        <button class="quicklaunch-action-btn" data-action="planner">
+                            <span class="act-icon">📅</span>
+                            <span class="act-label">
+                                <span>주간 계획표</span>
+                                <span class="act-sub">단축키: P / 암호: planner</span>
+                            </span>
+                        </button>
+                        <button class="quicklaunch-action-btn" data-action="alarm">
+                            <span class="act-icon">⏰</span>
+                            <span class="act-label">
+                                <span>알라미 기상 미션</span>
+                                <span class="act-sub">단축키: A / 암호: alarm</span>
+                            </span>
+                        </button>
+                        <button class="quicklaunch-action-btn" data-action="diary">
+                            <span class="act-icon">📖</span>
+                            <span class="act-label">
+                                <span>감성 비밀일기</span>
+                                <span class="act-sub">단축키: D / 암호: diary</span>
+                            </span>
+                        </button>
+                        <button class="quicklaunch-action-btn" data-action="customizer">
+                            <span class="act-icon">👗</span>
+                            <span class="act-label">
+                                <span>옷/방 인테리어</span>
+                                <span class="act-sub">단축키: C / 암호: custom</span>
+                            </span>
+                        </button>
+                        <button class="quicklaunch-action-btn" data-action="bell">
+                            <span class="act-icon">🪙</span>
+                            <span class="act-label">
+                                <span>99,999 벨 치트</span>
+                                <span class="act-sub">암호: bell / 9999</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="quicklaunch-chip-section">
+                    <div class="quicklaunch-section-title">✨ 사용 가능한 시크릿 암호 (클릭해도 자동 입력)</div>
+                    <div class="secret-codes-list">
+                        <span class="secret-code-tag" data-code="video">🎬 <code>video</code> / <code>7777</code> 광고영상</span>
+                        <span class="secret-code-tag" data-code="bell">🪙 <code>bell</code> 99,999 벨</span>
+                        <span class="secret-code-tag" data-code="clean">🌿 <code>clean</code> 잡초 청소</span>
+                        <span class="secret-code-tag" data-code="dance">💃 <code>dance</code> 댄스 파티</span>
+                        <span class="secret-code-tag" data-code="night">🌙 <code>night</code> 밤 테마</span>
+                        <span class="secret-code-tag" data-code="day">☀️ <code>day</code> 낮 테마</span>
+                        <span class="secret-code-tag" data-code="desktop">🖥️ <code>desktop</code> 바로가기 다운</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 7. 모바일 터치 가상 조이스틱 -->
+    <div id="virtual-joystick" class="virtual-joystick-container">
+        <div id="joystick-base" class="joystick-base">
+            <div id="joystick-thumb" class="joystick-thumb"></div>
+        </div>
+    </div>
+
+    <!-- 스크립트 모듈 로드 -->
+    <script src="js/sound.js"></script>
+    <script src="js/engine3d.js"></script>
+    <script src="js/avatar.js?v=6"></script>
+    <script src="js/planner.js"></script>
+    <script src="js/alarm.js"></script>
+    <script src="js/diary.js"></script>
+    <script src="js/customizer.js?v=6"></script>
+    <script src="js/social.js"></script>
+    <script src="js/app.js?v=7"></script>
 </body>
 </html>
